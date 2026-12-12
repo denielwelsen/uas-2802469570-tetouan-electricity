@@ -3,129 +3,182 @@
 **Student:** Deniel Welsen Ng  
 **NIM:** 2802469570  
 **Class:** LA18  
-**Course:** Enterprise Analytics (ISYS6933003)
+**Course:** Enterprise Analytics (ISYS6933003)  
+**Repository:** [uas-2802469570-tetouan-electricity](https://github.com/denielwelsen/uas-2802469570-tetouan-electricity)
 
 ## Project Overview
 
-This project analyzes electricity consumption across three distribution zones in Tetouan City, Morocco. It uses historical electricity consumption and weather observations to identify consumption patterns, forecast electricity demand **one hour ahead**, and develop monitoring recommendations for an assumed electricity distribution operator. The organizational context is an academic case scenario; this project does not claim a direct partnership with a specific operator.
+This project analyzes electricity consumption across three distribution zones in Tetouan City, Morocco. Using historical electricity consumption and weather observations from 2017, the project identifies demand patterns, forecasts electricity consumption 60 minutes ahead, and develops monitoring recommendations that could support an electricity distribution planning team. The organization and stakeholder are presented as an academic business scenario; this project does not claim a partnership with a real electricity operator.
 
-The predictive target is the electricity consumption in each zone at time `t + 60 minutes`. Since each observation is recorded every 10 minutes, the target is constructed using a six-row forward shift. Historical consumption features use lags of 1, 2, 3, and 6 intervals (10, 20, 30, and 60 minutes).
+The project follows a business analytics workflow from data ingestion and preprocessing to descriptive, predictive, and prescriptive analytics. The results are presented in an interactive dashboard and a final report.
 
-## Data Pipeline
-
-The project pipeline is illustrated below. The PNG uses the student-provided visual, and the accompanying `pipeline/data_pipeline.drawio` file is an editable draw.io recreation of the same six-stage flow.
-
-![Tetouan City electricity consumption data pipeline](pipeline/data_pipeline.png)
-
-## Dataset
-
-- **Title:** Power Consumption of Tetouan City
-- **Source:** UCI Machine Learning Repository — https://archive.ics.uci.edu/dataset/849/power+consumption+of+tetouan+city
-- **DOI:** https://doi.org/10.24432/C5B034
-- **License:** CC BY 4.0 (attribute the dataset creators and source when reusing the data)
-- **Local workbook used:** `data/raw/tetouan_power_consumption.xlsx`
-- **Workbook observations:** 52,416 rows and 9 columns, covering 1 January 2017 00:00 through 30 December 2017 23:50 at 10-minute intervals.
-
-The UCI landing page reports 52,417 instances; the uploaded Excel workbook actually used in this project contains 52,416 rows. All reported analyses use the local workbook and document this difference rather than fabricating an additional row.
-
-## Key Questions
+## Business Questions
 
 1. How do electricity consumption patterns in Zones 1, 2, and 3 change over time?
 2. Which zone has the highest average consumption and the largest consumption fluctuation?
 3. How are weather variables associated with electricity consumption?
-4. How accurately can machine learning models predict electricity consumption in each zone **60 minutes ahead**?
+4. How accurately can machine learning models predict electricity consumption in each zone 60 minutes ahead?
 5. How can the forecasts support monitoring priorities and distribution planning?
 
-## Forecasting Design
+## Dataset
 
-- **Forecast horizon:** 60 minutes ahead (`t + 6` rows).
-- **Target variables:** one future consumption value for each of Zones 1, 2, and 3.
-- **Historical lags:** 1, 2, 3, and 6 intervals for each zone.
-- **Calendar predictors:** hour, day of week, month, and weekend indicator calculated for the forecast timestamp (`t + 60 minutes`).
-- **Weather predictors:** weather observations available at the prediction origin (`t`). Actual weather at `t + 60` is not used because it is not known from this dataset at prediction time.
-- **Models:** Linear Regression baseline and Random Forest Regressor, evaluated separately for each zone.
-- **Data split:** chronological 70% training, 15% validation, and 15% testing, with a six-row purge gap between partitions to prevent the 60-minute-ahead target from crossing split boundaries.
-- **Model selection:** lowest validation RMSE is used to select the model per zone; the test set remains held out until final evaluation.
+- **Dataset:** Power Consumption of Tetouan City
+- **Source:** [UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/849/power+consumption+of+tetouan+city)
+- **DOI:** [10.24432/C5B034](https://doi.org/10.24432/C5B034)
+- **License:** CC BY 4.0. Reuse requires appropriate attribution to the dataset creators and source.
+- **Period:** 1 January 2017 to 30 December 2017
+- **Sampling interval:** 10 minutes
+- **Local workbook used:** `data/raw/tetouan_power_consumption.xlsx`
+- **Workbook size:** 52,416 observations and 9 columns.
 
-### Predictive Results (Held-out Test Set)
+The UCI landing page reports 52,417 instances, while the workbook used for this project contains 52,416 rows. All project analyses use the supplied workbook, and this difference is disclosed rather than adding an unobserved record.
+
+The dataset includes timestamp, temperature, humidity, wind speed, general diffuse flows, diffuse flows, and electricity consumption for Zones 1, 2, and 3.
+
+## Data Pipeline
+
+The pipeline consists of six stages: **data source → ingestion → storage → preprocessing → analytics and modeling → dashboard**. The project uses the public UCI dataset, Python and Pandas for data preparation, scikit-learn for model development, and a Plotly-based HTML dashboard for presentation.
+
+![Tetouan City electricity consumption data pipeline](pipeline/data_pipeline.png)
+
+The editable diagram is available at [`pipeline/data_pipeline.drawio`](pipeline/data_pipeline.drawio).
+
+## Data Preparation and Forecasting Design
+
+The supplied workbook was profiled for data types, missing values, duplicate records, timestamp consistency, and potential outliers. No missing values or duplicate rows were identified in the workbook. IQR-based outlier checks were performed; extreme observations were reviewed and retained where they could represent valid consumption or weather conditions rather than automatically deleted.
+
+The forecasting design is:
+
+- **Forecast horizon:** 60 minutes ahead (`t + 6` observations), because data is recorded every 10 minutes.
+- **Targets:** future electricity consumption for each of the three zones.
+- **Historical consumption features:** lags of 1, 2, 3, and 6 intervals (10, 20, 30, and 60 minutes) for each zone.
+- **Calendar features:** forecast hour, day of week, month, and weekend indicator, calculated for the forecast timestamp (`t + 60 minutes`).
+- **Weather features:** weather observations available at prediction time (`t`); actual weather at `t + 60` is not used as a predictor.
+- **Models:** Linear Regression as the baseline and Random Forest Regressor as the stronger model, trained separately for each zone.
+- **Data split:** chronological 70% training, 15% validation, and 15% testing, with a six-observation purge gap between partitions to reduce target overlap across split boundaries.
+- **Model selection:** validation RMSE is used for model selection; the final test period is held out for evaluation.
+
+## Key Results
+
+### Descriptive Analytics
+
+The descriptive analysis compares consumption across zones and examines hourly and monthly patterns, as well as associations between weather variables and electricity consumption. The dashboard provides interactive views of these patterns. Correlations are interpreted as associations, not evidence that weather variables cause changes in electricity demand.
+
+### Predictive Analytics
+
+The following metrics are from the held-out chronological test period. Lower MAE and RMSE indicate smaller prediction errors; higher R² indicates more variance explained by the model.
 
 | Zone | Model | MAE | RMSE | R² |
 |---|---|---:|---:|---:|
 | Zone 1 | Linear Regression | 1,329.28 | 1,920.45 | 0.9182 |
-| Zone 1 | Random Forest | 949.52 | 1,422.35 | 0.9551 |
+| Zone 1 | Random Forest Regressor | 949.52 | 1,422.35 | 0.9551 |
 | Zone 2 | Linear Regression | 1,032.16 | 1,539.45 | 0.9227 |
-| Zone 2 | Random Forest | 694.37 | 1,026.10 | 0.9656 |
+| Zone 2 | Random Forest Regressor | 694.37 | 1,026.10 | 0.9656 |
 | Zone 3 | Linear Regression | 937.47 | 1,536.68 | 0.9276 |
-| Zone 3 | Random Forest | 769.95 | 1,407.42 | 0.9393 |
+| Zone 3 | Random Forest Regressor | 769.95 | 1,407.42 | 0.9393 |
 
-Random Forest reduced test RMSE relative to Linear Regression by 25.94% in Zone 1, 33.35% in Zone 2, and 8.41% in Zone 3. These results apply to the held-out final-period test observations from 2017 and should not be interpreted as guaranteed performance in other years or locations.
+Random Forest reduced test RMSE relative to Linear Regression by **25.94% in Zone 1**, **33.35% in Zone 2**, and **8.41% in Zone 3**. These are retrospective results for the held-out period in this 2017 dataset; they are not a guarantee of performance in other periods or locations.
 
-## Repository Contents
+### Prescriptive Analytics
 
-- `notebook/2802469570_analysis.ipynb` — executable project notebook covering Steps 1–3, descriptive analytics, and predictive analytics for a 60-minute horizon.
-- `data/raw/` — original uploaded workbook.
-- `data/processed/` — cleaned base data, one-hour model-ready data, descriptive outputs, predictive metrics, predictions, feature importance, and split summary.
-- `pipeline/data_pipeline.png` — updated pipeline diagram based on the image supplied by the student.
-- `pipeline/data_pipeline.drawio` — editable draw.io recreation matching the supplied six-stage pipeline.
-- `docs/Case_Description_Tetouan_60min_ID.docx` — updated Indonesian case description.
-- `report/figures/` — descriptive and predictive charts. The full final report will be added after prescriptive analytics and dashboard development.
-- `models/` — fitted Random Forest models selected per zone, saved for dashboard integration.
-- `dashboard/app.py` — interactive Streamlit dashboard with date/zone filters and a historical-origin 60-minute forecast simulator.
-- `dashboard/dashboard.html` — standalone interactive Plotly dashboard (loads Plotly from a CDN; internet is required to render charts).
-- `dashboard/README.md` — local run and public deployment instructions.
-- `dashboard/screenshots/` — add screenshots after running/deploying the dashboard.
+A zone-specific monitoring flag is raised when the 60-minute-ahead Random Forest forecast exceeds that zone's 90th-percentile consumption threshold calculated from the training period only. The threshold is a historical statistical reference, not a physical grid-capacity limit.
+
+| Zone | Training P90 threshold | Test alert rate | Precision | Recall |
+|---|---:|---:|---:|---:|
+| Zone 1 | 42,856.92 | 3.05% | 94.58% | 82.85% |
+| Zone 2 | 27,404.51 | 20.12% | 95.01% | 90.54% |
+| Zone 3 | 27,824.44 | 3.63% | 87.72% | 86.21% |
+
+Across the 7,861 test forecast timestamps, at least one zone was flagged at **1,773 timestamps (22.55%)**; two or more zones were flagged at 245 timestamps, and all three zones were flagged at 89 timestamps. These are forecast time points, not counts of distinct incidents or confirmed outages; adjacent alerts may belong to the same prolonged high-demand episode.
+
+P85, P90, and P95 threshold scenarios were compared. The P90 rule is used as a consistent historical-tail monitoring heuristic, not as a proven optimal threshold. The share of actual observations above the training-derived P90 differs across the test period (Zone 1: 3.49%; Zone 2: 21.12%; Zone 3: 3.69%), indicating that the rule does not maintain a fixed 10% alert rate when the consumption distribution changes.
+
+**Operational interpretation:** Zone 2 receives the highest monitoring attention under this retrospective rule because it has the largest test alert rate and a high recall. Zone 1 and Zone 3 use more targeted monitoring when forecasts exceed their respective thresholds.
+
+**Important limitation:** the dataset does not include grid capacity, outage history, operational costs, or intervention outcomes. Therefore, the alert rule supports monitoring prioritization only; it does not prove grid overload, optimize electricity dispatch, or quantify avoided outages or cost savings.
+
+## Dashboard
+
+**Public interactive dashboard:** [Electricity Consumption Analytics — Tetouan City](https://denielwelsen.github.io/uas-2802469570-tetouan-electricity/dashboard/dashboard.html)
+
+The standalone HTML dashboard is hosted using GitHub Pages. It includes zone and date filters, KPI cards, descriptive charts, predictive model evaluation, actual-versus-predicted views, feature importance, P90 monitoring results, and threshold scenarios. The HTML dashboard loads Plotly from a CDN, so an internet connection is required for its interactive charts.
+
+The source files are in `dashboard/`:
+
+- `dashboard/dashboard.html` — public standalone HTML dashboard.
+- `dashboard/app.py` — Streamlit implementation for local use or separate deployment.
+- `dashboard/README.md` — dashboard-specific instructions, if included in the repository.
+- `dashboard/screenshots/` — dashboard screenshots, if included in the repository.
+
+The GitHub Pages dashboard is a static HTML application; it does not run the Streamlit Python app.
+
+## Repository Structure
+
+```text
+uas-2802469570-tetouan-electricity/
+├── README.md
+├── requirements.txt
+├── report/
+│   ├── Report_2802469570_Deniel_Welsen_Ng.pdf
+│   ├── Report_2802469570_Deniel_Welsen_Ng.docx
+│   └── figures/
+├── notebook/
+│   └── 2802469570_analysis.ipynb
+├── dashboard/
+│   ├── app.py
+│   ├── dashboard.html
+│   └── screenshots/
+├── data/
+│   ├── raw/
+│   └── processed/
+├── models/
+├── pipeline/
+│   ├── data_pipeline.png
+│   └── data_pipeline.drawio
+└── docs/
+```
+
+The report files should be placed in `report/` using the exact filenames shown above. The notebook and report figures are kept in their respective folders; processed data and trained model files support reproducibility and dashboard functionality.
+
+## Final Report
+
+- [Final report (PDF)](report/Report_2802469570_Deniel_Welsen_Ng.pdf)
+- [Editable final report (DOCX)](report/Report_2802469570_Deniel_Welsen_Ng.docx)
+
+Use the PDF as the main report for submission. The DOCX is provided as an editable copy.
 
 ## Run the Notebook
 
 1. Clone or download this repository.
-2. Install the packages listed in `requirements.txt`.
-3. Open `notebook/2802469570_analysis.ipynb` in Jupyter Notebook or Google Colab, with the repository root as the working directory.
-4. Select **Restart Kernel and Run All**.
+2. Use Python with Jupyter Notebook or JupyterLab installed.
+3. From the repository root, install the notebook dependencies:
 
-The notebook uses relative file paths, so keep the folder structure unchanged.
+   ```bash
+   pip install -r requirements.txt
+   ```
 
+4. Open `notebook/2802469570_analysis.ipynb`.
+5. Run **Restart Kernel and Run All** from top to bottom.
+
+The notebook uses relative paths and expects the repository folder structure to remain unchanged. Running from the repository root is recommended. The notebook includes the analysis steps and saved outputs; rerunning it may regenerate processed data, evaluation tables, charts, and model files.
 
 ## Run the Dashboard Locally
 
-From the repository root:
+To open the standalone dashboard, open `dashboard/dashboard.html` in a browser. An internet connection is required to load Plotly from the CDN.
+
+The Streamlit implementation can be run separately when its Streamlit and Plotly dependencies are installed:
 
 ```bash
-pip install -r requirements.txt
 streamlit run dashboard/app.py
 ```
 
-The dashboard reads the processed CSV outputs from `data/processed/` and the fitted Random Forest models from `models/`. Keep the repository folder structure unchanged. The forecast simulator uses a selected timestamp from the 2017 historical dataset; it is not a live forecast feed.
-
-Alternatively, open `dashboard/dashboard.html` in a browser. This standalone dashboard uses Plotly from a CDN, so an internet connection is required. It can be hosted through GitHub Pages.
-
-## Publish the Dashboard Publicly
-
-For the Streamlit option, push the public repository to GitHub, open Streamlit Community Cloud, create an app from that repository, and set the main file to `dashboard/app.py`. After deployment, test the generated URL in an incognito/private browser window to confirm that the dashboard opens without requiring the viewer to sign in.
-
-For the HTML option, enable GitHub Pages for the repository and configure the publishing source to the `dashboard/` folder if that option is available, or publish the file from a dedicated Pages branch. Share the public Pages URL in this README and in the final submission.
+The public GitHub Pages link above serves the HTML dashboard, not the Streamlit app.
 
 ## AI Tool Disclosure
 
-ChatGPT was used to support project planning, explain course concepts, draft and debug Python code, and improve written explanations. The student is responsible for checking the dataset, running the notebook, validating all results, revising the generated material, and understanding the submitted work. Example prompts included: (1) explain and design the project workflow based on the course guide; (2) inspect the uploaded dataset and propose justified preprocessing steps; and (3) explain the purpose and possible data-leakage risks of time-based lag features. The final analysis and interpretations must be verified against notebook outputs before submission.
+ChatGPT was used to support project planning, interpretation of course concepts, drafting and debugging code, and improving written explanations. AI assistance was used as a support tool; the student remains responsible for reviewing the code, rerunning the notebook, verifying the data and results, checking the report, and understanding the submitted analysis. The project is an academic case study and does not represent a verified operational deployment with an electricity utility.
 
-## Project Status
+## References
 
-- [x] Step 1 — Dataset and business case (draft)
-- [x] Step 2 — Data pipeline design
-- [x] Step 3 — Data preprocessing (60-minute forecasting horizon)
-- [x] Step 4.1 — Descriptive analytics
-- [x] Step 4.2 — Predictive analytics
-- [x] Step 4.3 — Prescriptive analytics
-- [x] Step 5 — Dashboard source files created (public deployment URL still needs to be added)
-- [ ] Final report and presentation
-
-> This README is a working version. Before submission, add the deployed public dashboard URL, final report file, and screenshots. Confirm that the public dashboard opens without a login.
-
-
-## Step 4.3 — Prescriptive Analytics
-
-The project applies a zone-specific high-consumption alert rule: a 60-minute-ahead Random Forest prediction above the zone's training-period 90th percentile triggers prioritized monitoring. Thresholds are calculated on training data only. In the held-out test period, 1,773 of 7,861 forecast timestamps (22.55%) had at least one zone alert. The analysis includes P85/P90/P95 what-if scenarios and threshold-stability checks across training, validation, and testing periods.
-
-Important limitation: the dataset does not contain network capacity, outage, cost, or intervention data. Recommendations therefore support monitoring prioritization only; they do not claim to optimize grid dispatch or quantify avoided outages/cost savings.
-
-Outputs: `data/processed/prescriptive_*.csv` and `report/figures/prescriptive_*.png`.
+- UCI Machine Learning Repository. (n.d.). *Power consumption of Tetouan City*. https://doi.org/10.24432/C5B034
+- Dataset license: Creative Commons Attribution 4.0 International (CC BY 4.0).
