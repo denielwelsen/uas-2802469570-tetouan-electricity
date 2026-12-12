@@ -1,0 +1,4 @@
+zone,threshold_value,trigger,recommended_action,reason
+Zone 1,42856.91803,Predicted consumption at t+60 > training P90,Maintain routine monitoring; prioritize a targeted check when forecast exceeds the threshold.,Alerts are relatively infrequent and test precision is high.
+Zone 2,27404.50772,Predicted consumption at t+60 > training P90,Assign the highest monitoring attention and review the demand trend frequently when forecast exceeds the threshold.,This zone generates the largest alert volume and a higher test share above the training threshold; investigate possible demand-regime change.
+Zone 3,27824.443014999997,Predicted consumption at t+60 > training P90,Use threshold alerts for focused monitoring and confirm with the latest observed consumption before escalating.,"Forecast alerts identify many high observations, but test precision is lower than in Zones 1 and 2."

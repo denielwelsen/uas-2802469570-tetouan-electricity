@@ -1,0 +1,4 @@
+stage,rows,columns,missing_values,duplicate_rows
+Raw Excel,52416,9,0,0
+Cleaned base data,52416,9,0,0
+"Model-ready data (60-min target + lag 1, 2, 3, 6)",52404,29,0,0
